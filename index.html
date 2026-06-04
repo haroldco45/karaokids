@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KaraoKids">
+<meta name="description" content="Aprende canciones leyendo la letra con teleprompter">
+<meta property="og:title" content="KaraoKids 🎤">
+<meta property="og:description" content="Teleprompter para aprender canciones leyendo la letra">
+<meta property="og:image" content="https://haroldco45.github.io/karaokids/icon-512.png">
+<meta property="og:url" content="https://haroldco45.github.io/karaokids/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="#" id="manifest-link">
+<title>KaraoKids 🎤</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: 'Trebuchet MS', sans-serif;
+  background: #0a0a1a;
+  color: #fff;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── SCREENS ── */
+.screen { display:none; flex-direction:column; height:100vh; }
+.screen.active { display:flex; }
+
+/* ── HOME ── */
+#screen-home {
+  background: linear-gradient(160deg, #0a0a1a 0%, #1a0a2e 55%, #0a1a2e 100%);
+  align-items: center;
+  overflow-y: auto;
+  padding: 2rem 1.2rem 1.5rem;
+  gap: 1.2rem;
+}
+.logo-wrap { text-align: center; }
+.logo-icon { font-size: 3.5rem; display:block; }
+.logo-text {
+  font-size: 2.2rem; font-weight: 900; letter-spacing: 4px;
+  background: linear-gradient(90deg, #ff6b9d, #c44dff, #4d79ff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-sub { color: #8888aa; font-size: 0.82rem; margin-top: 0.3rem; }
+
+.install-banner {
+  background: rgba(196,77,255,0.12); border: 1px solid rgba(196,77,255,0.25);
+  border-radius: 14px; padding: 0.7rem 1rem;
+  display: none; align-items: center; gap: 0.75rem;
+  width: 100%; max-width: 480px; cursor: pointer;
+}
+.install-banner.show { display: flex; }
+.install-banner span { font-size: 0.82rem; color: #cc99ff; flex:1; }
+.install-banner button {
+  background: linear-gradient(135deg,#c44dff,#4d79ff);
+  border:none; color:#fff; padding: 6px 14px; border-radius: 20px;
+  font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+
+.songs-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0.75rem; width: 100%; max-width: 480px;
+}
+.song-card {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 1rem; cursor: pointer;
+  transition: all 0.18s; position: relative; overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+}
+.song-card:active { transform: scale(0.96); background: rgba(255,255,255,0.14); }
+.song-emoji { font-size: 2rem; display: block; margin-bottom: 0.4rem; }
+.song-name { font-size: 0.85rem; font-weight: 700; color: #fff; line-height:1.2; }
+.song-artist { font-size: 0.7rem; color: #8888aa; margin-top: 0.25rem; }
+.del-btn {
+  position: absolute; top: 7px; right: 8px;
+  background: rgba(255,60,60,0.2); border: none; color: #ff7777;
+  border-radius: 50%; width: 22px; height: 22px; font-size: 11px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+
+.btn-add {
+  background: linear-gradient(135deg, #c44dff, #4d79ff);
+  border: none; color: #fff; padding: 0.95rem 2rem;
+  border-radius: 50px; font-size: 1rem; font-weight: 700;
+  cursor: pointer; width: 100%; max-width: 480px; letter-spacing: 1px;
+  box-shadow: 0 4px 20px rgba(196,77,255,0.3);
+}
+.btn-add:active { opacity: 0.8; transform: scale(0.98); }
+
+.empty-state { grid-column:1/-1; text-align:center; color:#444466; padding:2rem; }
+.empty-state .big { font-size:3rem; margin-bottom:0.5rem; }
+.empty-state p { font-size:0.82rem; }
+
+.footer-credit { font-size:0.65rem; color:#333355; text-align:center; }
+
+/* ── MODAL ── */
+#modal-add {
+  display:none; position:fixed; inset:0;
+  background: rgba(0,0,0,0.88); z-index:200;
+  align-items:center; justify-content:center; padding:1rem;
+}
+#modal-add.open { display:flex; }
+.modal-box {
+  background: #16162a; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 24px; padding: 1.4rem; width:100%; max-width:480px;
+  display:flex; flex-direction:column; gap:0.9rem;
+  max-height: 90vh; overflow-y: auto;
+}
+.modal-title { font-size:1.15rem; font-weight:800; color:#c44dff; }
+.modal-box input, .modal-box textarea {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px; padding: 0.75rem 1rem; color:#fff;
+  font-size: 0.9rem; font-family:inherit; outline:none; width:100%;
+}
+.modal-box textarea { min-height:150px; resize:vertical; line-height:1.6; }
+.modal-box input::placeholder, .modal-box textarea::placeholder { color:#555577; }
+.emoji-row { display:flex; gap:0.4rem; flex-wrap:wrap; }
+.emoji-btn {
+  background: rgba(255,255,255,0.07); border: 2px solid transparent;
+  border-radius: 10px; padding: 5px 9px; font-size:1.2rem; cursor:pointer;
+  transition: border-color 0.15s;
+}
+.emoji-btn.selected { border-color: #c44dff; background: rgba(196,77,255,0.15); }
+.modal-label { font-size:0.75rem; color:#8888aa; }
+.modal-btns { display:flex; gap:0.75rem; }
+.btn-save {
+  flex:1; background: linear-gradient(135deg,#c44dff,#4d79ff);
+  border:none; color:#fff; padding:0.75rem; border-radius:50px;
+  font-weight:700; cursor:pointer; font-size:0.9rem;
+}
+.btn-cancel {
+  flex:1; background:rgba(255,255,255,0.07);
+  border:1px solid rgba(255,255,255,0.12); color:#aaa;
+  padding:0.75rem; border-radius:50px; font-weight:700;
+  cursor:pointer; font-size:0.9rem;
+}
+.tip-text { font-size:0.72rem; color:#666688; line-height:1.5; }
+
+/* ── TELEPROMPTER ── */
+#screen-prompt { background: #050510; }
+.prompt-header {
+  background: rgba(196,77,255,0.12); border-bottom:1px solid rgba(196,77,255,0.2);
+  padding: 0.7rem 1rem; display:flex; align-items:center; gap:0.75rem;
+  flex-shrink:0;
+}
+.back-btn {
+  background:rgba(255,255,255,0.1); border:none; color:#fff;
+  border-radius:50%; width:38px; height:38px; cursor:pointer;
+  font-size:1.1rem; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.prompt-song-name { font-weight:800; font-size:0.95rem; color:#fff; }
+.prompt-song-artist { color:#c44dff; font-size:0.75rem; margin-top:1px; }
+.pt-emoji { font-size:1.8rem; flex-shrink:0; }
+
+.speed-bar {
+  display:flex; align-items:center; gap:0.5rem;
+  padding: 0.5rem 1rem; background:rgba(255,255,255,0.02);
+  border-bottom:1px solid rgba(255,255,255,0.05); flex-shrink:0;
+}
+.speed-label { font-size:0.72rem; color:#8888aa; white-space:nowrap; }
+.speed-slider { flex:1; accent-color:#c44dff; cursor:pointer; }
+.speed-val { font-size:0.75rem; color:#c44dff; font-weight:700; min-width:20px; }
+.font-btns { display:flex; gap:0.3rem; margin-left:0.5rem; }
+.font-btn {
+  background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1);
+  color:#aaa; border-radius:8px; padding:3px 9px; cursor:pointer;
+  font-size:0.78rem; font-weight:700;
+}
+.font-btn:active { background:rgba(255,255,255,0.18); color:#fff; }
+
+.lyrics-viewport {
+  flex:1; overflow:hidden; position:relative;
+  display:flex; align-items:flex-start; justify-content:center;
+}
+.highlight-bar {
+  position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+  height:4.5rem;
+  background:rgba(196,77,255,0.07);
+  border-top:1px solid rgba(196,77,255,0.18);
+  border-bottom:1px solid rgba(196,77,255,0.18);
+  pointer-events:none; z-index:2;
+}
+.lyrics-scroll {
+  position:absolute; left:0; right:0;
+  padding: 0 1.2rem;
+  will-change: transform;
+}
+.lyric-line {
+  text-align:center; padding:0.6rem 0;
+  font-size:1.4rem; font-weight:700;
+  color:#333355; line-height:1.4;
+  transition: color 0.25s, transform 0.25s;
+}
+.lyric-line.active {
+  color:#ffffff; transform:scale(1.07);
+  text-shadow: 0 0 24px rgba(196,77,255,0.6);
+}
+.lyric-line.past { color:#c44dff; }
+.lyric-line.section {
+  font-size:0.72rem; color:#664488 !important;
+  text-transform:uppercase; letter-spacing:3px;
+  padding:0.9rem 0 0.2rem; transform:none !important;
+}
+.lyric-blank { height:0.8rem; }
+
+.play-bar {
+  background:rgba(0,0,0,0.7); border-top:1px solid rgba(255,255,255,0.06);
+  padding:0.9rem 1rem; display:flex; align-items:center;
+  justify-content:center; gap:1.5rem; flex-shrink:0;
+  padding-bottom: max(0.9rem, env(safe-area-inset-bottom));
+}
+.play-btn {
+  background:linear-gradient(135deg,#c44dff,#4d79ff);
+  border:none; color:#fff; border-radius:50%;
+  width:62px; height:62px; font-size:1.6rem; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 24px rgba(196,77,255,0.45);
+  transition: transform 0.15s;
+}
+.play-btn:active { transform:scale(0.93); }
+.ctrl-btn {
+  background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12);
+  color:#aaa; border-radius:50%; width:46px; height:46px; font-size:1rem;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.ctrl-btn:active { background:rgba(255,255,255,0.18); color:#fff; }
+.progress-info { font-size:0.72rem; color:#8888aa; text-align:center; min-width:55px; }
+
+/* ── TOAST ── */
+.toast {
+  position:fixed; bottom:5rem; left:50%; transform:translateX(-50%);
+  background:rgba(196,77,255,0.9); color:#fff; padding:0.6rem 1.4rem;
+  border-radius:50px; font-size:0.82rem; font-weight:700;
+  pointer-events:none; opacity:0; transition:opacity 0.3s; z-index:999;
+}
+.toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="logo-wrap">
+    <span class="logo-icon">🎤</span>
+    <div class="logo-text">KARAOKIDS</div>
+    <div class="logo-sub">Aprende canciones leyendo la letra 🎵</div>
+  </div>
+
+  <div class="install-banner" id="install-banner" onclick="installPWA()">
+    <span>📲 Instalar en tu celular como app</span>
+    <button>Instalar</button>
+  </div>
+
+  <div class="songs-grid" id="songs-grid">
+    <div class="empty-state">
+      <div class="big">🎵</div>
+      <p>¡Agrega tu primera canción!</p>
+    </div>
+  </div>
+
+  <button class="btn-add" onclick="openModal()">+ Agregar canción</button>
+  <div class="footer-credit">Desarrollada por Vibras Positivas HM — Derechos de Autor Reservados</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-add">
+  <div class="modal-box">
+    <div class="modal-title">🎵 Nueva canción</div>
+    <input type="text" id="inp-name" placeholder="Nombre de la canción" maxlength="60">
+    <input type="text" id="inp-artist" placeholder="Artista o intérprete" maxlength="60">
+    <div class="modal-label">Elige un emoji:</div>
+    <div class="emoji-row" id="emoji-row"></div>
+    <textarea id="inp-lyrics" placeholder="Pega aquí la letra completa...&#10;&#10;Tip: usa [Coro] [Verso] [Puente] para separar partes 🎵"></textarea>
+    <div class="tip-text">💡 Cada línea nueva = una línea en el teleprompter. Usa líneas en blanco para separar estrofas.</div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveSong()">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TELEPROMPTER -->
+<div id="screen-prompt" class="screen">
+  <div class="prompt-header">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div style="flex:1; overflow:hidden;">
+      <div class="prompt-song-name" id="pt-name"></div>
+      <div class="prompt-song-artist" id="pt-artist"></div>
+    </div>
+    <div class="pt-emoji" id="pt-emoji"></div>
+  </div>
+
+  <div class="speed-bar">
+    <span class="speed-label">⏱ Vel.</span>
+    <input type="range" min="1" max="10" value="4" class="speed-slider" id="speed-slider" oninput="updateSpeed(this.value)">
+    <span class="speed-val" id="speed-val">4</span>
+    <div class="font-btns">
+      <button class="font-btn" onclick="changeFontSize(-1)">A−</button>
+      <button class="font-btn" onclick="changeFontSize(1)">A+</button>
+    </div>
+  </div>
+
+  <div class="lyrics-viewport" id="lyrics-viewport">
+    <div class="highlight-bar"></div>
+    <div class="lyrics-scroll" id="lyrics-scroll"></div>
+  </div>
+
+  <div class="play-bar">
+    <button class="ctrl-btn" onclick="stepLine(-1)" title="Línea anterior">⬆</button>
+    <button class="play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+    <button class="ctrl-btn" onclick="stepLine(1)" title="Línea siguiente">⬇</button>
+    <div class="progress-info" id="progress-info">1 / 1</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PWA MANIFEST INLINE ──
+const manifestData = {
+  name: "KaraoKids",
+  short_name: "KaraoKids",
+  description: "Teleprompter para aprender canciones leyendo la letra",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0a0a1a",
+  theme_color: "#c44dff",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%230a0a1a'/><text y='140' x='20' font-size='140'>🎤</text></svg>", sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%230a0a1a'/><text y='380' x='40' font-size='380'>🎤</text></svg>", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifestData)], {type:'application/json'});
+document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'karaokids-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(caches.keys().then(keys =>
+        Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      ));
+      self.clients.claim();
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => new Response('Offline'))));
+    });
+  `;
+  const swBlob = new Blob([swCode], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+}
+
+// ── INSTALL PROMPT ──
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').classList.remove('show');
+  });
+}
+
+// ── DATA ──
+const STORAGE_KEY = 'karaokids_v2';
+const EMOJIS = ['🎵','🎤','🎸','🎹','🥁','🎺','🎷','🎻','🎶','🌟','🔥','💫','🎯','🦁','🐯','🦊','🐢','🚀','🌈','⚡','🦋','🌸','🎠','🏆','❤️'];
+let songs = [];
+let selectedEmoji = '🎵';
+
+function loadSongs() {
+  try { songs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { songs = []; }
+  if (songs.length === 0) {
+    songs = [
+      { id: 1, name: 'El Pollito Pío', artist: 'Canción Infantil', emoji: '🐥',
+        lyrics: '[Intro]\nEl pollito pío\nEl pollito pío\n\n[Coro]\nPío, pío, pío\nMamá yo tengo frío\nPío, pío, pío\nMamá yo tengo hambre\n\n[Verso]\nEl pollito pío\nBusca a su mamá\nPara que lo cuide\nY lo pueda amar' },
+      { id: 2, name: 'Cumpleaños Feliz', artist: 'Tradicional', emoji: '🎂',
+        lyrics: '[Coro]\nCumpleaños feliz\nCumpleaños feliz\nTe deseamos todos\nCumpleaños feliz\n\n[Verso]\nQue los cumplas feliz\nQue los cumplas feliz\nQue los cumplas amigo\nQue los cumplas feliz' }
+    ];
+    saveSongs();
+  }
+}
+function saveSongs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(songs)); }
+
+// ── GRID ──
+function renderGrid() {
+  const grid = document.getElementById('songs-grid');
+  if (!songs.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="big">🎵</div><p>¡Agrega tu primera canción!</p></div>';
+    return;
+  }
+  grid.innerHTML = songs.map(s => `
+    <div class="song-card" onclick="playSong(${s.id})">
+      <button class="del-btn" onclick="event.stopPropagation();deleteSong(${s.id})">✕</button>
+      <span class="song-emoji">${s.emoji}</span>
+      <div class="song-name">${escHtml(s.name)}</div>
+      <div class="song-artist">${escHtml(s.artist)}</div>
+    </div>`).join('');
+}
+function escHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── MODAL ──
+function renderEmojiRow() {
+  document.getElementById('emoji-row').innerHTML = EMOJIS.map(e =>
+    `<button class="emoji-btn${e===selectedEmoji?' selected':''}" onclick="selEmoji('${e}')">${e}</button>`
+  ).join('');
+}
+function selEmoji(e) { selectedEmoji = e; renderEmojiRow(); }
+
+function openModal() {
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-artist').value = '';
+  document.getElementById('inp-lyrics').value = '';
+  selectedEmoji = '🎵';
+  renderEmojiRow();
+  document.getElementById('modal-add').classList.add('open');
+  setTimeout(() => document.getElementById('inp-name').focus(), 100);
+}
+function closeModal() { document.getElementById('modal-add').classList.remove('open'); }
+
+function saveSong() {
+  const name = document.getElementById('inp-name').value.trim();
+  const artist = document.getElementById('inp-artist').value.trim();
+  const lyrics = document.getElementById('inp-lyrics').value.trim();
+  if (!name) { showToast('Ponle nombre a la canción 🎵'); return; }
+  if (!lyrics) { showToast('Falta la letra 📝'); return; }
+  songs.push({ id: Date.now(), name, artist: artist||'Desconocido', emoji: selectedEmoji, lyrics });
+  saveSongs(); renderGrid(); closeModal();
+  showToast('¡Canción guardada! 🎵');
+}
+function deleteSong(id) {
+  if (!confirm('¿Borrar esta canción?')) return;
+  songs = songs.filter(s => s.id !== id);
+  saveSongs(); renderGrid();
+  showToast('Canción eliminada');
+}
+
+// ── TELEPROMPTER ──
+let currentSong = null;
+let lines = [];        // { text, type }
+let lyricIndices = []; // índices en lines[] que son tipo 'lyric' o 'section'
+let displayEls = [];   // todos los DOM elements creados
+let lyricEls = [];     // solo los .lyric-line no section (para active/past)
+let currentIdx = 0;    // índice en lyricEls[]
+let isPlaying = false;
+let animFrame = null;
+let lastTime = null;
+let accumulator = 0;
+let speed = 4;
+let fontSize = 1.4;
+
+function parseLyrics(text) {
+  return text.split('\n').map(line => {
+    const t = line.trim();
+    if (!t) return { text:'', type:'blank' };
+    if (/^\[.+\]$/.test(t)) return { text: t.slice(1,-1), type:'section' };
+    return { text: t, type:'lyric' };
+  });
+}
+
+function playSong(id) {
+  currentSong = songs.find(s => s.id === id);
+  if (!currentSong) return;
+  showScreen('screen-prompt');
+  document.getElementById('pt-name').textContent = currentSong.name;
+  document.getElementById('pt-artist').textContent = currentSong.artist;
+  document.getElementById('pt-emoji').textContent = currentSong.emoji;
+  buildDOM();
+  currentIdx = 0;
+  isPlaying = false; accumulator = 0; lastTime = null;
+  document.getElementById('play-btn').textContent = '▶';
+  updateActive();
+}
+
+function buildDOM() {
+  const container = document.getElementById('lyrics-scroll');
+  container.innerHTML = '';
+  lines = parseLyrics(currentSong.lyrics);
+  lyricEls = [];
+  displayEls = [];
+
+  // paddding top = mitad del viewport
+  const vp = document.getElementById('lyrics-viewport').offsetHeight || window.innerHeight * 0.65;
+  container.style.paddingTop = (vp / 2) + 'px';
+  container.style.paddingBottom = (vp / 2) + 'px';
+
+  lines.forEach(line => {
+    const el = document.createElement('div');
+    if (line.type === 'blank') {
+      el.className = 'lyric-blank';
+    } else if (line.type === 'section') {
+      el.className = 'lyric-line section';
+      el.textContent = '— ' + line.text + ' —';
+    } else {
+      el.className = 'lyric-line';
+      el.textContent = line.text;
+      el.style.fontSize = fontSize + 'rem';
+      lyricEls.push(el);
+    }
+    container.appendChild(el);
+    displayEls.push(el);
+  });
+}
+
+function updateActive() {
+  lyricEls.forEach((el, i) => {
+    el.classList.remove('active','past');
+    if (i < currentIdx) el.classList.add('past');
+    else if (i === currentIdx) el.classList.add('active');
+  });
+  scrollToActive();
+  document.getElementById('progress-info').textContent = `${currentIdx+1} / ${lyricEls.length}`;
+}
+
+function scrollToActive() {
+  const el = lyricEls[currentIdx];
+  if (!el) return;
+  const vp = document.getElementById('lyrics-viewport').offsetHeight;
+  const target = el.offsetTop - vp/2 + el.offsetHeight/2;
+  document.getElementById('lyrics-scroll').style.transform = `translateY(${-target}px)`;
+}
+
+function getDelay() { return 5600 - speed * 520; }
+
+function animate(ts) {
+  if (!isPlaying) return;
+  if (lastTime === null) lastTime = ts;
+  accumulator += ts - lastTime;
+  lastTime = ts;
+  if (accumulator >= getDelay()) {
+    accumulator = 0;
+    if (currentIdx < lyricEls.length - 1) {
+      currentIdx++;
+      updateActive();
+    } else {
+      isPlaying = false;
+      document.getElementById('play-btn').textContent = '▶';
+      showToast('🎉 ¡Fin de la canción!');
+      return;
+    }
+  }
+  animFrame = requestAnimationFrame(animate);
+}
+
+function togglePlay() {
+  isPlaying = !isPlaying;
+  document.getElementById('play-btn').textContent = isPlaying ? '⏸' : '▶';
+  if (isPlaying) { lastTime = null; animFrame = requestAnimationFrame(animate); }
+  else cancelAnimationFrame(animFrame);
+}
+
+function stepLine(dir) {
+  const next = currentIdx + dir;
+  if (next < 0 || next >= lyricEls.length) return;
+  currentIdx = next;
+  updateActive();
+}
+
+function updateSpeed(v) {
+  speed = parseInt(v);
+  document.getElementById('speed-val').textContent = v;
+}
+
+function changeFontSize(delta) {
+  fontSize = Math.max(0.85, Math.min(2.5, fontSize + delta * 0.12));
+  lyricEls.forEach(el => el.style.fontSize = fontSize + 'rem');
+  scrollToActive();
+}
+
+function goHome() {
+  isPlaying = false; cancelAnimationFrame(animFrame);
+  showScreen('screen-home');
+}
+
+// ── UTILS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── INIT ──
+loadSongs();
+renderGrid();
+</script>
+</body>
+</html>
